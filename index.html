@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор строительства дома — V2</title>
+<style>
+  :root {
+    --primary: #1d4ed8;
+    --accent: #06b6d4;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #475569;
+    --line: #e2e8f0;
+    --radius: 16px;
+    --shadow: 0 10px 30px rgba(15,23,42,.1);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial; }
+  .wrap { max-width: 1180px; margin:0 auto; padding: 28px 16px 60px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .brand img { height:36px; }
+  .brand .ttl { font-weight:700; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .btn { padding:10px 14px; border-radius:12px; border:0; cursor:pointer; background: var(--primary); color:#fff; box-shadow:var(--shadow); }
+  .btn.sec { background:#e2e8f0; color:#0f172a; }
+  .btn.ghost { background:transparent; border:1px dashed var(--line); color:#0f172a; }
+  .grid { display:grid; grid-template-columns: 1.3fr .7fr; gap:16px; }
+  .card { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); }
+  .pad { padding:18px; }
+  .steps { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .step { padding:6px 10px; border-radius:999px; font-size:12px; background:#e2e8f0; }
+  .step.active { background:#dbeafe; color:var(--primary); border:1px solid #bfdbfe; }
+  label { display:block; font-size:12px; color:var(--muted); margin:6px 0; }
+  input[type=number], select, input[type=text], input[type=email], input[type=tel] { width:100%; padding:12px; border-radius:12px; border:1px solid var(--line); font-size:14px; outline:none; }
+  input:focus, select:focus { box-shadow: 0 0 0 3px rgba(29,78,216,.15); border-color:#bfdbfe; }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+  .options { display:grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .opt { display:flex; align-items:center; gap:8px; font-size:14px; }
+  .divider { height:1px; background:var(--line); margin:12px 0; }
+  .line { display:flex; justify-content:space-between; font-size:14px; margin:6px 0; }
+  .total { display:flex; justify-content:space-between; font-size:20px; padding-top:8px; border-top:1px dashed var(--line); }
+  .note { font-size:12px; color:#64748b; }
+  .lead { margin-top: 14px; display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+  .lead .full { grid-column: 1 / -1; }
+  @media (max-width: 980px) { .grid { grid-template-columns:1fr; } .row { grid-template-columns:1fr; } .options { grid-template-columns:1fr; } .lead { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <img src="https://dummyimage.com/120x36/ddd/222&text=LOGO" alt="logo">
+      <div class="ttl">Калькулятор строительства дома — V2</div>
+    </div>
+    <div class="actions">
+      <button class="btn sec" id="btnCopyEmbed">Код для сайта</button>
+      <button class="btn ghost" id="btnSaveJSON">Экспорт конфигурации</button>
+      <button class="btn" id="btnExportPDF">PDF-предложение</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="card pad">
+      <div class="steps">
+        <div class="step active" id="s1">1. База</div>
+        <div class="step" id="s2">2. Конструктив</div>
+        <div class="step" id="s3">3. Инженерия</div>
+        <div class="step" id="s4">4. Логистика</div>
+        <div class="step" id="s5">5. Контакты</div>
+      </div>
+
+      <div id="pane1">
+        <div class="row">
+          <div><label>Площадь, м²</label><input type="number" id="area" value="140" min="20"></div>
+          <div><label>Регион</label><select id="region"></select></div>
+        </div>
+        <div class="row">
+          <div><label>Сезон</label><select id="season"></select></div>
+          <div><label>Этажность</label><select id="floors"></select></div>
+        </div>
+        <div class="row">
+          <div><label>Материал стен</label><select id="material"></select></div>
+          <div><label>Уровень отделки</label><select id="finish"></select></div>
+        </div>
+        <div class="divider"></div>
+        <div class="row">
+          <div><label>Геология участка</label><select id="geology"></select></div>
+          <div><label>Утепление</label><select id="insulation"></select></div>
+        </div>
+        <div class="row">
+          <div><label>Окна</label><select id="windows"></select></div>
+          <div><label>Фасад</label><select id="facade"></select></div>
+        </div>
+        <div class="row">
+          <div><label>Маржа управления, %</label><input type="number" id="margin" value="10" min="0" max="40"></div>
+        </div>
+        <div class="divider"></div>
+        <button class="btn" onclick="goto(2)">Далее</button>
+      </div>
+
+      <div id="pane2" style="display:none;">
+        <div class="row">
+          <div><label>Тип кровли</label><select id="roof"></select></div>
+          <div><label>Тип фундамента</label><select id="foundation"></select></div>
+        </div>
+        <div class="divider"></div>
+        <button class="btn sec" onclick="goto(1)">Назад</button>
+        <button class="btn" onclick="goto(3)">Далее</button>
+      </div>
+
+      <div id="pane3" style="display:none;">
+        <label>Инженерные системы</label>
+        <div class="options" id="engineering"></div>
+        <div class="divider"></div>
+        <button class="btn sec" onclick="goto(2)">Назад</button>
+        <button class="btn" onclick="goto(4)">Далее</button>
+      </div>
+
+      <div id="pane4" style="display:none;">
+        <div class="row">
+          <div><label>Доставка, км (от базы)</label><input type="number" id="km" value="0" min="0"></div>
+          <div><label>Труднодоступный участок</label>
+            <select id="hard"><option>Нет</option><option>Да</option></select>
+          </div>
+        </div>
+        <label>Доп. опции</label>
+        <div class="options" id="extras"></div>
+        <div class="divider"></div>
+        <button class="btn sec" onclick="goto(3)">Назад</button>
+        <button class="btn" onclick="goto(5)">Далее</button>
+      </div>
+
+      <div id="pane5" style="display:none;">
+        <div class="lead">
+          <div><label>Имя</label><input type="text" id="lead_name" placeholder="Ваше имя"></div>
+          <div><label>Телефон</label><input type="tel" id="lead_phone" placeholder="+7 ..."></div>
+          <div class="full"><label>Email</label><input type="email" id="lead_email" placeholder="you@example.com"></div>
+          <div class="full"><label>Комментарий</label><input type="text" id="lead_comment" placeholder="Пожелания, сроки, участок и т.п."></div>
+        </div>
+        <div class="note">Нажимая «Отправить», вы соглашаетесь с политикой конфиденциальности.</div>
+        <div class="divider"></div>
+        <button class="btn sec" onclick="goto(4)">Назад</button>
+        <button class="btn" id="btnSendLead">Отправить заявку</button>
+      </div>
+    </div>
+
+    <div class="card pad">
+      <h3 style="margin:0 0 8px;">Итоги</h3>
+      <div id="breakdown"></div>
+      <div class="total"><div>Итого:</div><div id="total">—</div></div>
+      <div class="line"><span>Срок, дней (оценочно)</span> <span id="days">—</span></div>
+      <div class="divider"></div>
+      <div class="note">Ваша компания · +7 (___) ___-__-__ · sales@example.com</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CONFIG = {"currency": "₽", "brand": {"primary": "#1d4ed8", "accent": "#06b6d4", "bg": "#f8fafc", "logo_url": "", "company_name": "Ваша компания", "company_phone": "+7 (___) ___-__-__", "company_email": "sales@example.com", "company_site": "example.com"}, "pricing": {"regions": {"Центр (база)": 1.0, "Москва/СПб": 1.2, "Юг": 0.95, "Сибирь": 1.1, "Дальний Восток": 1.15}, "seasons": {"Круглый год": 1.0, "Высокий сезон (май-сент)": 1.08, "Низкий сезон (окт-апр)": 0.97}}, "materials": {"Каркас": {"base_per_m2": 30000}, "Газобетон": {"base_per_m2": 36000}, "Кирпич": {"base_per_m2": 44000}, "СИП-панели": {"base_per_m2": 33000}}, "finish_levels": {"Черновая": 0.85, "Предчистовая": 1.0, "Под ключ": 1.25}, "floors": {"1": 1.0, "2": 1.12, "3": 1.25}, "roof_types": {"Металлочерепица": 1.0, "Мягкая кровля": 1.05, "Натуральная черепица": 1.15}, "foundations": {"Сваи (ЖБ/винтовые)": 0.9, "Ленточный мелкозаглубленный": 0.95, "Ленточный заглубленный": 1.07, "Плита": 1.15}, "engineering_per_m2": {"Электрика": 2500, "Отопление": 3200, "Водоснабжение/канализация": 2200, "Вентиляция": 900, "Умный дом (минимум)": 700}, "extras_fixed": {"Гараж": 850000, "Терраса": 320000, "Крыльцо/входная группа": 130000, "Камин": 250000}, "geology": {"Песчаные": 1.0, "Суглинки": 1.05, "Глины": 1.08, "Торфяные/сложные": 1.15}, "insulation": {"Базовая (150 мм)": 1.0, "Тёплый контур (200 мм)": 1.05, "Энергоэффективный (250 мм+)": 1.1}, "windows": {"2-камерные ПВХ": 1.0, "3-камерные ПВХ": 1.04, "Алюминий/панорамные зоны": 1.08}, "facade": {"Штукатурка": 1.0, "Сайдинг/фиброцемент": 1.05, "Кирпич облицовочный": 1.1}, "logistics": {"base_km_included": 30, "cost_per_km": 120, "hard_access_multiplier": 1.15}, "management_margin_percent": 10, "timeline": {"base_days": 60, "per_m2_days": 0.18, "finish_days_multiplier": {"Черновая": 0.9, "Предчистовая": 1.0, "Под ключ": 1.15}}, "lead": {"webhook_url": "", "telegram_chat_id": "", "privacy_note": "Нажимая «Отправить», вы соглашаетесь с политикой конфиденциальности."}};
+
+function fmt(x){ return new Intl.NumberFormat('ru-RU').format(Math.round(x)); }
+function el(id){ return document.getElementById(id); }
+function sel(id,obj){ const s=el(id); s.innerHTML=''; Object.keys(obj).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;s.appendChild(o);}); }
+
+function populate() {
+  sel('region', CONFIG.pricing.regions);
+  sel('season', CONFIG.pricing.seasons);
+  sel('floors', CONFIG.floors);
+  sel('material', CONFIG.materials);
+  sel('finish', CONFIG.finish_levels);
+  sel('geology', CONFIG.geology);
+  sel('insulation', CONFIG.insulation);
+  sel('windows', CONFIG.windows);
+  sel('facade', CONFIG.facade);
+  sel('roof', CONFIG.roof_types);
+  sel('foundation', CONFIG.foundations);
+
+  const eng = el('engineering'); eng.innerHTML='';
+  Object.entries(CONFIG.engineering_per_m2).forEach(([name,cost])=>{
+    const id='eng_'+name;
+    eng.insertAdjacentHTML('beforeend', `<label class="opt"><input type="checkbox" id="${id}" checked> ${name} (+${fmt(cost)} ₽/м²)</label>`);
+  });
+
+  const ex = el('extras'); ex.innerHTML='';
+  Object.entries(CONFIG.extras_fixed).forEach(([name,cost])=>{
+    const id='ex_'+name;
+    ex.insertAdjacentHTML('beforeend', `<label class="opt"><input type="checkbox" id="${id}"> ${name} (+${fmt(cost)} ₽)</label>`);
+  });
+}
+
+function calc() {
+  const area = parseFloat(el('area').value || 0);
+  const m2 = CONFIG.materials[el('material').value].base_per_m2;
+  const k = 
+    CONFIG.pricing.regions[el('region').value] *
+    CONFIG.pricing.seasons[el('season').value] *
+    CONFIG.floors[el('floors').value] *
+    CONFIG.finish_levels[el('finish').value] *
+    CONFIG.geology[el('geology').value] *
+    CONFIG.insulation[el('insulation').value] *
+    CONFIG.windows[el('windows').value] *
+    CONFIG.facade[el('facade').value] *
+    CONFIG.roof_types[el('roof').value] *
+    CONFIG.foundations[el('foundation').value];
+
+  const engSum = Object.entries(CONFIG.engineering_per_m2).reduce((s,[n,c])=> s + (el('eng_'+n).checked ? c*area : 0), 0);
+  const exSum = Object.entries(CONFIG.extras_fixed).reduce((s,[n,c])=> s + (el('ex_'+n).checked ? c : 0), 0);
+
+  const base = area * m2 * k;
+  const km = Math.max(0, parseFloat(el('km')?.value || 0));
+  const incl = CONFIG.logistics.base_km_included;
+  const perKm = CONFIG.logistics.cost_per_km;
+  const hard = (el('hard')?.value === 'Да');
+  const extraKm = Math.max(0, km - incl);
+  let logistics = extraKm * perKm;
+  if (hard) logistics *= CONFIG.logistics.hard_access_multiplier;
+
+  const subtotal = base + engSum + exSum + logistics;
+  const margin = parseFloat(el('margin').value || 0);
+  const marginValue = subtotal * (margin/100);
+  const total = subtotal + marginValue;
+
+  const days = (CONFIG.timeline.base_days + area*CONFIG.timeline.per_m2_days) * (CONFIG.timeline.finish_days_multiplier[el('finish').value] || 1.0);
+
+  const bd = el('breakdown');
+  bd.innerHTML = `
+    <div class="line"><span>Площадь</span><span>${fmt(area)} м²</span></div>
+    <div class="line"><span>База (м² × коэффициенты)</span><span>₽ ${fmt(base)}</span></div>
+    <div class="line"><span>Инженерные системы</span><span>₽ ${fmt(engSum)}</span></div>
+    <div class="line"><span>Доп. опции</span><span>₽ ${fmt(exSum)}</span></div>
+    <div class="line"><span>Логистика</span><span>₽ ${fmt(logistics)}</span></div>
+    <div class="line"><span>Маржа (${fmt(margin)}%)</span><span>₽ ${fmt(marginValue)})</span></div>
+  `;
+  el('total').textContent = "₽ " + fmt(total);
+  el('days').textContent = Math.round(days);
+
+  return {area, base, engSum, exSum, logistics, marginValue, total, days};
+}
+
+function attach() {
+  document.querySelectorAll('input,select').forEach(e=> e.addEventListener('input', calc));
+  el('btnCopyEmbed').addEventListener('click', () => {
+    const code = `<iframe srcdoc="${encodeURIComponent(document.documentElement.outerHTML)}"
+      style="width:100%;min-height:980px;border:0;border-radius:16px;"></iframe>`;
+    navigator.clipboard.writeText(code);
+    alert('Код для вставки скопирован');
+  });
+  el('btnSaveJSON').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(CONFIG,null,2)], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'config.json'; a.click();
+  });
+  el('btnExportPDF').addEventListener('click', () => window.print());
+  const btnLead = document.getElementById('btnSendLead');
+  if (btnLead) btnLead.addEventListener('click', async () => {
+    const r = calc();
+    const payload = {
+      contact: {
+        name: el('lead_name').value, phone: el('lead_phone').value, email: el('lead_email').value, comment: el('lead_comment').value
+      },
+      result: r, meta: { site: "example.com", ts: new Date().toISOString() }
+    };
+    const url = CONFIG.lead.webhook_url;
+    if (!url) { alert('Webhook URL не задан в config.json → lead.webhook_url'); return; }
+    try {
+      const res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+      alert(res.ok ? 'Заявка отправлена' : 'Ошибка отправки');
+    } catch(e) { alert('Ошибка отправки: '+e.message); }
+  });
+}
+
+function goto(n) {
+  [1,2,3,4,5].forEach(i=>{ document.getElementById('pane'+i).style.display = (i===n?'block':'none'); document.getElementById('s'+i).classList.toggle('active', i===n); });
+}
+
+populate(); goto(1); attach(); calc();
+</script>
+</body>
+</html>
